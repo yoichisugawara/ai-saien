@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>菜園ナビ AI</title>
+    
+    <!-- PWA Meta Tags for iOS / Android -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="菜園ナビAI">
+    <meta name="theme-color" content="#10b981">
+    
+    <!-- Tailwind CSS & FontAwesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        .page-fade {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bounce-gentle {
+            animation: bounceGentle 2s infinite;
+        }
+        @keyframes bounceGentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-28 selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Outer Mobile Shell -->
+    <div class="max-w-md mx-auto bg-slate-50 min-h-screen shadow-xl relative flex flex-col">
+        
+        <!-- PWA Install Banner -->
+        <div id="pwa-install-banner" class="hidden mx-4 mt-4 bg-gradient-to-r from-amber-400 to-orange-400 rounded-3xl p-4 shadow-lg shadow-amber-100 relative overflow-hidden text-white page-fade bounce-gentle z-40">
+            <div class="absolute -right-4 -bottom-4 text-6xl opacity-20 pointer-events-none">✨</div>
+            <div class="flex items-start gap-3">
+                <span class="text-3xl">📱</span>
+                <div class="flex-1">
+                    <h3 class="font-extrabold text-xs tracking-wide text-amber-950">
+                        「菜園ナビ AI」をスマホの画面に追加！
+                    </h3>
+                    <p class="text-[10px] text-amber-950/80 font-bold mt-0.5 leading-relaxed" id="pwa-install-text">
+                        ホーム画面に追加すると、いつでも全画面のアプリとしてサクサクお世話ができます。
+                    </p>
+                    
+                    <!-- Buttons Container -->
+                    <div class="mt-3 flex gap-2 items-center">
+                        <!-- Direct install button (For Android/PC) -->
+                        <button id="pwa-btn-direct" class="hidden bg-white text-orange-600 font-black text-[10px] px-4 py-2 rounded-full shadow-md active:scale-95 transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> 今すぐ追加する
+                        </button>
+                        <!-- Guide instruction button (For iOS) -->
+                        <button id="pwa-btn-ios-guide" class="hidden bg-white/20 hover:bg-white/35 backdrop-blur-sm text-amber-950 font-black text-[10px] px-4 py-2 rounded-full border border-white/25 active:scale-95 transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-circle-question"></i> 追加のやり方を見る
+                        </button>
+                        <button onclick="dismissInstallBanner()" class="text-[10px] font-bold text-amber-950/60 hover:text-amber-950 px-2.5 py-1.5 rounded-full transition-all">
+                            閉じる
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS Install Guide Modal -->
+        <div id="modal-ios-install" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center hidden">
+            <div class="bg-white rounded-t-[2.5rem] w-full max-w-md p-6 pb-12 shadow-2xl transition-transform duration-300 translate-y-full flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-black text-slate-800 text-base flex items-center gap-2">📱 iPhoneでの追加手順 (3秒で完了)</h3>
+                    <button onclick="closeIosInstallModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+                <div class="text-xs text-slate-600 leading-relaxed font-semibold flex flex-col gap-3">
+                    <p class="bg-amber-50 text-amber-950 p-3 rounded-2xl">
+                        iPhone(Safari)では、システムの都合によりボタン一発での追加ができません。お手数ですが、以下の手順でホーム画面に追加してください！
+                    </p>
+                    <div class="flex gap-3 items-center border-b border-slate-50 pb-3">
+                        <span class="text-2xl bg-emerald-50 w-10 h-10 rounded-full flex items-center justify-center">1️⃣</span>
+                        <p class="flex-1">画面下部にある「<b class="text-emerald-600">共有ボタン</b>」 (四角から上の矢印が出ているアイコン <i class="fa-solid fa-share-nodes text-emerald-600 text-sm"></i> ) をタップします。</p>
+                    </div>
+                    <div class="flex gap-3 items-center border-b border-slate-50 pb-3">
+                        <span class="text-2xl bg-emerald-50 w-10 h-10 rounded-full flex items-center justify-center">2️⃣</span>
+                        <p class="flex-1">メニューを少し下へスクロールし、 「<b class="text-emerald-600">ホーム画面に追加</b>」をタップします。</p>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <span class="text-2xl bg-emerald-50 w-10 h-10 rounded-full flex items-center justify-center">3️⃣</span>
+                        <p class="flex-1">右上の「<b class="text-emerald-600">追加</b>」を押すと、あなたのスマホに可愛い🌱マークのアプリが誕生します！</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- App Header Area -->
+        <header class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white pt-8 pb-5 px-5 rounded-b-[2.5rem] shadow-md sticky top-0 z-30">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🌱</span>
+                    <div>
+                        <h1 class="font-black text-lg tracking-tight">菜園ナビ AI</h1>
+                        <p class="text-[9px] text-emerald-100 font-semibold tracking-wider uppercase">Pro Gardening Companion</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/25">
+                    <span class="text-xs">📍</span>
+                    <span id="location-text" class="text-xs font-bold">静岡県浜松市</span>
+                </div>
+            </div>
+            <div class="text-[11px] text-emerald-100 flex items-center justify-between mt-3 font-semibold">
+                <span>🗓 2026年5月17日 (日)</span>
+                <span class="bg-emerald-500/50 px-2 py-0.5 rounded-full text-[9px] text-white">春〜夏シーズン</span>
+            </div>
+        </header>
+
+        <main class="flex-1 px-4 py-5 overflow-y-auto">
+
+            <!-- TAB 1: マイ菜園 (My Garden) -->
+            <div id="tab-garden" class="tab-content page-fade">
+                
+                <!-- Weather Widget Card -->
+                <section class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-50/50 mb-6 relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-sun text-emerald-500"></i> AI気候診断
+                        </h2>
+                        <div class="flex gap-1.5">
+                            <button onclick="openTutorialModal(true)" class="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2.5 py-1.5 rounded-full hover:bg-emerald-100 transition-colors flex items-center gap-1">
+                                🔰 使い方
+                            </button>
+                            <button onclick="openLocationModal()" class="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2.5 py-1.5 rounded-full hover:bg-emerald-100 transition-colors">
+                                地域設定
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="weather-display" class="grid grid-cols-2 gap-4">
+                        <!-- Loading or Default status -->
+                        <div class="col-span-2 text-center py-4 text-slate-400">
+                            <i class="fa-solid fa-spinner animate-spin text-2xl mb-2 text-emerald-500"></i>
+                            <p class="text-xs">現在地の気象情報を自動取得中...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AI Seasonal Recommendation Widget -->
+                <section class="bg-gradient-to-br from-emerald-700 to-green-800 rounded-3xl p-5 shadow-lg shadow-emerald-100/50 mb-6 text-white relative overflow-hidden">
+                    <div class="absolute -right-8 -bottom-8 text-9xl opacity-10 pointer-events-none">🌱</div>
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="font-black text-sm flex items-center gap-2 tracking-wide">
+                            <i class="fa-solid fa-wand-magic-sparkles text-yellow-300"></i> <span id="recommend-title">今月(5月)の植えどき推奨野菜</span>
+                        </h2>
+                        <span class="text-[9px] bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full font-bold">マッチ度抜群</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-100 mb-4 leading-relaxed font-medium">
+                        現在の気候条件（気温・日照）から、初心者でも今から大成功しやすいおすすめの野菜たちです。タップしてすぐに栽培計画を立てられます！
+                    </p>
+                    
+                    <div id="recommendation-list" class="grid grid-cols-2 gap-2.5">
+                        <!-- Recommended vegetables generated dynamically -->
+                    </div>
+                </section>
+
+                <!-- My Planted List -->
+                <section class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-black text-slate-800 text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-seedling text-emerald-500"></i> 栽培中の野菜一覧
+                        </h2>
+                        <button onclick="openAddCustomModal()" class="text-xs bg-emerald-500 text-white font-bold px-3 py-2 rounded-full shadow-md shadow-emerald-100 hover:bg-emerald-600 transition-colors flex items-center gap-1">
+                            <i class="fa-solid fa-plus text-[10px]"></i> 新規野菜登録
+                        </button>
+                    </div>
+
+                    <div id="my-planted-list" class="flex flex-col gap-4">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB 1.5: カレンダー (Calendar) -->
+            <div id="tab-calendar" class="tab-content page-fade hidden">
+                <div class="mb-4">
+                    <h2 class="font-black text-slate-800 text-xl mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-emerald-500"></i> 菜園お世話カレンダー
+                    </h2>
+                    <p class="text-xs text-slate-500">栽培中のすべての野菜の作業スケジュールを自動集約。日付をタップして今日の作業をチェック！</p>
+                </div>
+
+                <!-- Monthly Controller Card -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mb-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <h3 id="calendar-month-year" class="font-black text-slate-800 text-base">2026年 5月</h3>
+                        <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Calendar Grid Wrapper -->
+                    <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                        <div class="text-[10px] font-black text-red-500 py-1">日</div>
+                        <div class="text-[10px] font-black text-slate-500 py-1">月</div>
+                        <div class="text-[10px] font-black text-slate-500 py-1">火</div>
+                        <div class="text-[10px] font-black text-slate-500 py-1">水</div>
+                        <div class="text-[10px] font-black text-slate-500 py-1">木</div>
+                        <div class="text-[10px] font-black text-slate-500 py-1">金</div>
+                        <div class="text-[10px] font-black text-blue-500 py-1">土</div>
+                    </div>
+
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-xs">
+                        <!-- Rendered dynamically with JS -->
+                    </div>
+                </div>
+
+                <!-- Calendar Legend -->
+                <div class="bg-emerald-50/50 border border-emerald-100/50 rounded-2xl p-3 flex flex-wrap gap-3 items-center text-[10px] text-slate-600 font-bold justify-center">
+                    <span class="flex items-center gap-1">🗓️ 今日の日付: <span class="w-3 h-3 bg-emerald-500 border border-emerald-600 rounded-full inline-block"></span></span>
+                    <span class="flex items-center gap-1">🛠️ お世話タスクあり: <span class="w-3.5 h-3.5 rounded-full bg-amber-100 flex items-center justify-center text-[8px] font-black border border-amber-300">1</span></span>
+                </div>
+            </div>
+
+            <!-- TAB 2: 図鑑 (Encyclopedia) -->
+            <div id="tab-encyclopedia" class="tab-content page-fade hidden">
+                <div class="mb-6">
+                    <h2 class="font-black text-slate-800 text-xl mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-emerald-500"></i> 野菜お世話図鑑
+                    </h2>
+                    <p class="text-xs text-slate-500">家庭菜園で大人気の20種類＋オリジナル登録した野菜。特性や時期のチェックができます。</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex gap-1.5 mb-5 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="filterVegetables('all')" id="filter-all" class="filter-btn px-4 py-2 rounded-full text-xs font-black bg-emerald-600 text-white shadow-sm transition-all whitespace-nowrap">全部</button>
+                    <button onclick="filterVegetables('fruit')" id="filter-fruit" class="filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-100 hover:bg-slate-50 transition-all whitespace-nowrap">果物・実もの 🍅</button>
+                    <button onclick="filterVegetables('root')" id="filter-root" class="filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-100 hover:bg-slate-50 transition-all whitespace-nowrap">根の野菜 🥔</button>
+                    <button onclick="filterVegetables('leaf')" id="filter-leaf" class="filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-100 hover:bg-slate-50 transition-all whitespace-nowrap">葉もの・その他 🥬</button>
+                </div>
+
+                <!-- Grid -->
+                <div id="vege-grid" class="grid grid-cols-2 gap-3.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- TAB 3: AI質問室 (AI Consultation) -->
+            <div id="tab-advice" class="tab-content page-fade hidden">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="text-3xl bg-emerald-100 p-2.5 rounded-full">👨‍🌾</div>
+                        <div>
+                            <h2 class="font-black text-slate-800 text-base">プロ農家 AIチャット</h2>
+                            <p class="text-[10px] text-slate-400 font-bold">気候と品種に合わせたアドバイス</p>
+                        </div>
+                    </div>
+                    
+                    <div id="chat-box" class="h-64 overflow-y-auto mb-4 border border-slate-50 rounded-2xl p-3 bg-slate-50 flex flex-col gap-3 text-xs leading-relaxed">
+                        <div class="bg-emerald-100 text-emerald-950 p-3 rounded-2xl self-start max-w-[85%] font-medium shadow-sm">
+                            こんにちは！私はAI菜園コンシェルジュです。今日のあなたの地域の天気や、今栽培中の野菜に合わせたお悩みにいつでもお答えします。何でも聞いてくださいね！🌿
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input id="chat-input" type="text" placeholder="質問を入力...（例: ミニトマトの脇芽はどこ？）" class="flex-1 bg-slate-50 border border-slate-100 rounded-full px-4 py-3 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+                        <button onclick="sendChatMessage()" class="bg-emerald-500 hover:bg-emerald-600 text-white rounded-full p-3 w-10 h-10 flex items-center justify-center shadow-md transition-colors">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Agricultural Proverbs / Lore -->
+                <div class="bg-emerald-50 rounded-3xl p-5 border border-emerald-100/50">
+                    <h3 class="font-bold text-emerald-900 text-sm mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-quote-left text-emerald-600"></i> 農家の知恵袋・ことわざ
+                    </h3>
+                    <div id="proverb-display" class="text-xs text-emerald-800 leading-relaxed font-semibold italic">
+                        「ジャガイモは雨の日に掘るな、腐りの元」 - 昔からの伝承です。
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Tab Navigation (Bottom Bar) -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/90 backdrop-blur-lg border-t border-slate-100/80 px-2 py-2.5 flex justify-around items-center z-40 shadow-lg rounded-t-3xl pb-safe">
+            <button onclick="switchTab('garden')" id="nav-garden" class="nav-item flex flex-col items-center gap-1 text-emerald-600 font-black flex-1">
+                <i class="fa-solid fa-seedling text-lg"></i>
+                <span class="text-[9px]">マイ菜園</span>
+            </button>
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex flex-col items-center gap-1 text-slate-400 font-medium flex-1">
+                <i class="fa-solid fa-calendar-days text-lg"></i>
+                <span class="text-[9px]">カレンダー</span>
+            </button>
+            <button onclick="switchTab('encyclopedia')" id="nav-encyclopedia" class="nav-item flex flex-col items-center gap-1 text-slate-400 font-medium flex-1">
+                <i class="fa-solid fa-book-open text-lg"></i>
+                <span class="text-[9px]">野菜図鑑</span>
+            </button>
+            <button onclick="switchTab('advice')" id="nav-advice" class="nav-item flex flex-col items-center gap-1 text-slate-400 font-medium flex-1">
+                <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                <span class="text-[9px]">AIお悩み相談</span>
+            </button>
+        </nav>
+
+        <!-- Toast Notifications Area -->
+        <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 backdrop-blur text-white text-xs px-4 py-2.5 rounded-full font-bold shadow-lg flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
+            <span id="toast-icon">✨</span>
+            <span id="toast-message">設定を更新しました</span>
+        </div>
+
+        <!-- MODAL: TUTORIAL & GUIDE (First launch and on-demand) -->
+        <div id="modal-tutorial" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-[2.5rem] w-full max-w-sm p-6 shadow-2xl flex flex-col gap-4 transform transition-all duration-300 scale-95 opacity-0">
+                <!-- Step Indicator -->
+                <div class="flex justify-between items-center">
+                    <div class="flex gap-1.5" id="tutorial-dots">
+                        <span class="w-6 h-1.5 rounded-full bg-emerald-500 transition-all duration-300" id="dot-1"></span>
+                        <span class="w-2 h-1.5 rounded-full bg-slate-200 transition-all duration-300" id="dot-2"></span>
+                        <span class="w-2 h-1.5 rounded-full bg-slate-200 transition-all duration-300" id="dot-3"></span>
+                    </div>
+                    <button onclick="closeTutorialModal()" class="text-slate-400 hover:text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-50 transition-colors">
+                        スキップ
+                    </button>
+                </div>
+
+                <!-- Slide Container -->
+                <div id="tutorial-slides" class="min-h-[290px] flex items-center justify-center">
+                    
+                    <!-- Slide 1: Welcome -->
+                    <div id="slide-1" class="tutorial-slide flex flex-col items-center text-center gap-3">
+                        <span class="text-6xl animate-bounce">🌱</span>
+                        <h3 class="font-black text-slate-800 text-base">菜園ナビ AIへようこそ！</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed font-semibold px-2">
+                            あなたの地域にピンポイントに合わせたお天気情報から、プロ農家の知恵を詰め込んだ最適な「お世話スケジュール」を自動で提案する栽培アプリです。
+                        </p>
+                    </div>
+
+                    <!-- Slide 2: Important Warnings (User highlighted points) -->
+                    <div id="slide-2" class="tutorial-slide flex flex-col items-center text-center gap-3 hidden">
+                        <span class="text-5xl text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        <h3 class="font-black text-slate-800 text-base">⚠️ データ管理に関する大切な注意</h3>
+                        
+                        <div class="text-left bg-amber-50/70 border border-amber-100 rounded-2xl p-3.5 flex flex-col gap-3 text-[11px] leading-relaxed font-medium">
+                            <div class="flex gap-2 items-start">
+                                <span class="text-lg">📱</span>
+                                <div>
+                                    <strong class="text-amber-950 block">別デバイスとの同期について</strong>
+                                    <span class="text-slate-600 text-[10px] mt-0.5 block">データはあなたのブラウザ（この端末）にのみ保存されます。他のスマホ等とは自動同期されません。</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 items-start border-t border-amber-200/40 pt-2.5">
+                                <span class="text-lg">🧹</span>
+                                <div>
+                                    <strong class="text-amber-950 block">キャッシュ・Cookieの消去に注意</strong>
+                                    <span class="text-slate-600 text-[10px] mt-0.5 block">ブラウザ履歴やCookie、サイトデータを完全に消去すると、大切に記録した栽培データも一緒に消えてしまいます！</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slide 3: How to play -->
+                    <div id="slide-3" class="tutorial-slide flex flex-col items-center text-center gap-3 hidden">
+                        <span class="text-6xl">✨</span>
+                        <h3 class="font-black text-slate-800 text-base">さあ、菜園を始めましょう！</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed font-semibold px-2">
+                            まずは「新規野菜登録」でお手持ちの野菜を登録！お天気データを設定すると、最適な追肥、水やり、収穫期の日程がカレンダーに自動展開されます。
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- Actions Footer -->
+                <div class="flex justify-between items-center border-t border-slate-50 pt-4 mt-2">
+                    <button id="tutorial-prev" onclick="moveTutorialStep(-1)" class="text-xs font-black text-slate-400 hover:text-slate-600 px-4 py-2 bg-slate-50 rounded-full transition-all invisible">
+                        戻る
+                    </button>
+                    <button id="tutorial-next" onclick="moveTutorialStep(1)" class="text-xs font-black text-white bg-emerald-500 hover:bg-emerald-600 px-6 py-3 rounded-full shadow-md shadow-emerald-100 active:scale-95 transition-all">
+                        次へ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: ADD CUSTOM VEGETABLE -->
+        <div id="modal-add-custom" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center hidden">
+            <div class="bg-white rounded-t-[2.5rem] w-full max-w-md p-6 pb-12 shadow-2xl transition-transform duration-300 translate-y-full flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-black text-slate-800 text-lg flex items-center gap-2">🌱 野類を新しく登録する</h3>
+                    <button onclick="closeAddCustomModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+                
+                <div class="flex flex-col gap-3 overflow-y-auto max-h-[70vh] pr-1">
+                    <div>
+                        <label class="text-[11px] font-black text-slate-500 uppercase tracking-wider block mb-1">野菜の種類を選ぶ</label>
+                        <select id="custom-vege-selector" onchange="onCustomSelectChange()" class="w-full bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                            <!-- Populated with veggies + "Create Custom" option -->
+                        </select>
+                    </div>
+
+                    <!-- Toggle custom entry fields -->
+                    <div id="custom-creation-fields" class="hidden border border-emerald-100/50 bg-emerald-50/20 p-4 rounded-3xl flex flex-col gap-3">
+                        <h4 class="text-xs font-black text-emerald-800">✨ 新規オリジナル野菜を作成</h4>
+                        <div class="grid grid-cols-4 gap-2">
+                            <div class="col-span-1">
+                                <label class="text-[10px] text-slate-500 block mb-1">絵文字</label>
+                                <input id="custom-emoji" type="text" value="🌱" class="w-full text-center bg-white border border-slate-100 rounded-2xl py-2.5 text-lg focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                            </div>
+                            <div class="col-span-3">
+                                <label class="text-[10px] text-slate-500 block mb-1">野菜の名前</label>
+                                <input id="custom-name" type="text" placeholder="例：ラズベリー" class="w-full bg-white border border-slate-100 rounded-2xl px-4 py-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] text-slate-500 block mb-1">難易度</label>
+                                <select id="custom-level" class="w-full bg-white border border-slate-100 rounded-2xl px-3 py-2.5 text-xs">
+                                    <option value="★☆☆">★☆☆ (かんたん)</option>
+                                    <option value="★★☆">★★☆ (ふつう)</option>
+                                    <option value="★★★">★★★ (むずかしい)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 block mb-1">収穫までの目安(日)</label>
+                                <input id="custom-duration" type="number" value="60" class="w-full bg-white border border-slate-100 rounded-2xl px-3 py-2 text-xs">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 block mb-1">種まき最適月 (複数選択可)</label>
+                            <div class="grid grid-cols-6 gap-1" id="custom-months-grid">
+                                <!-- Months checkboxes 1 to 12 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mt-1">
+                        <div>
+                            <label class="text-[11px] font-black text-slate-500 block mb-1">植え付け・種まき日</label>
+                            <input id="add-plant-date" type="date" class="w-full bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-black text-slate-500 block mb-1">栽培の環境</label>
+                            <select id="add-env-type" onchange="toggleAddAreaInput()" class="w-full bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800">
+                                <option value="planter">プランター</option>
+                                <option value="field">地植え（畑・お庭）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Planting season mismatch warning box -->
+                    <div id="season-mismatch-warning" class="hidden bg-amber-50 border border-amber-200 text-amber-950 p-3 rounded-2xl text-[11px] font-medium flex gap-2 items-start">
+                        <span>⚠️</span>
+                        <span>
+                            <strong>植えどき注意:</strong> 選択された植え付け日はこの野菜の推奨栽培期ではありません。<br>
+                            育ちが悪くなったり、病害虫のリスクが高まります。温度管理等（保温等）をご検討ください。
+                        </span>
+                    </div>
+
+                    <div id="add-area-container" class="hidden">
+                        <label class="text-[11px] font-black text-slate-500 block mb-1">栽培面積 (㎡)</label>
+                        <input id="add-garden-area" type="number" min="0.1" step="0.1" value="1.0" class="w-full bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800">
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl mt-1">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">週末お世話モード</p>
+                            <p class="text-[9px] text-slate-400 font-medium">お世話イベントが自動で土日に調整されます</p>
+                        </div>
+                        <input id="add-weekend-only" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded">
+                    </div>
+
+                    <button onclick="savePlantedVegetable()" class="w-full bg-emerald-500 text-white font-black text-xs py-4 rounded-2xl shadow-lg shadow-emerald-100 hover:bg-emerald-600 active:scale-[0.99] transition-all mt-3">
+                        マイ菜園へ追加する
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: TASK DETAIL POPUP -->
+        <div id="modal-task-detail" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center hidden">
+            <div class="bg-white rounded-t-[2.5rem] w-full max-w-md p-6 pb-12 shadow-2xl transition-transform duration-300 translate-y-full flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl" id="task-modal-icon">📅</span>
+                        <div>
+                            <h3 class="font-black text-slate-800 text-base" id="task-modal-date">5月17日の作業</h3>
+                            <p class="text-[10px] text-slate-400 font-bold" id="task-modal-count">1つの作業があります</p>
+                        </div>
+                    </div>
+                    <button onclick="closeTaskDetailModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+                
+                <div id="task-modal-content" class="overflow-y-auto max-h-[50vh] flex flex-col gap-4 pr-1">
+                    <!-- Dynamic task detail cards populated in JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: LOCATIONS -->
+        <div id="modal-location" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center hidden">
+            <div class="bg-white rounded-t-[2.5rem] w-full max-w-md p-6 pb-12 shadow-2xl transition-transform duration-300 translate-y-full flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-black text-slate-800 text-lg flex items-center gap-2">🗺️ 地域・郵便番号設定</h3>
+                    <button onclick="closeLocationModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 font-medium">お近くの正しいピンポイント気象情報や、地域特有の気候特性（寒地・温暖地）をAIが自動分析します。</p>
+
+                <div class="flex flex-col gap-3">
+                    <div>
+                        <label class="text-[11px] font-black text-slate-500 block mb-1">郵便番号で自動設定</label>
+                        <div class="flex gap-2">
+                            <input id="zip-input" type="text" placeholder="4300000 (ハイフンなし)" class="flex-1 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs focus:outline-none">
+                            <button onclick="getGeoFromZip()" class="bg-emerald-500 text-white px-4 py-3 rounded-2xl text-xs font-bold hover:bg-emerald-600 transition-colors">設定</button>
+                        </div>
+                    </div>
+                    
+                    <div class="relative flex py-1 items-center">
+                        <div class="flex-grow border-t border-slate-100"></div>
+                        <span class="flex-shrink mx-4 text-[10px] text-slate-300 font-bold">または</span>
+                        <div class="flex-grow border-t border-slate-100"></div>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-black text-slate-500 block mb-1">都道府県から選ぶ</label>
+                        <select id="pref-selector" class="w-full bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800 focus:outline-none">
+                            <!-- Populated in JS -->
+                        </select>
+                    </div>
+
+                    <button onclick="saveLocationSelection()" class="w-full bg-emerald-500 text-white font-black text-xs py-4 rounded-2xl shadow-lg shadow-emerald-100 hover:bg-emerald-600 active:scale-[0.99] transition-all mt-2">
+                        変更を保存する
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: VEGETABLE ENCYCLOPEDIA DETAIL -->
+        <div id="modal-vege-detail" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center hidden">
+            <div class="bg-white rounded-t-[2.5rem] w-full max-w-md p-6 pb-12 shadow-2xl transition-transform duration-300 translate-y-full flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-black text-slate-800 text-lg flex items-center gap-2" id="detail-title">トマトの解説</h3>
+                    <button onclick="closeVegeDetailModal()" class="text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+                
+                <div id="detail-content" class="overflow-y-auto max-h-[60vh] text-xs leading-relaxed text-slate-600 flex flex-col gap-4 pr-1">
+                    <!-- Dynamic details generated here -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. Dynamic PWA Generator & Installer
+        (function() {
+            // Generate Manifest Blob
+            const manifestObj = {
+                "name": "菜園ナビ AI",
+                "short_name": "菜園ナビAI",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#f8fafc",
+                "theme_color": "#10b981",
+                "icons": [
+                    {
+                        "src": "https://placehold.co/192x192/10b981/ffffff?text=%F0%9F%8C%B1",
+                        "sizes": "192x192",
+                        "type": "image/png"
+                    },
+                    {
+                        "src": "https://placehold.co/512x512/10b981/ffffff?text=%F0%9F%8C%B1",
+                        "sizes": "512x512",
+                        "type": "image/png"
+                    }
+                ]
+            };
+            const manifestStr = JSON.stringify(manifestObj);
+            const manifestBlob = new Blob([manifestStr], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = manifestURL;
+            document.head.appendChild(manifestLink);
+
+            // Register Mock/In-line Service Worker for installability
+            const swCode = `
+                self.addEventListener('install', (e) => {
+                    self.skipWaiting();
+                });
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                });
+            `;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(swBlob);
+            
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register(swURL).catch(err => {
+                    console.log('SW registration overlooked: ', err);
+                });
+            }
+        })();
+
+        // Global variables for PWA Installer
+        let deferredPrompt = null;
+
+        // 2. Global State & App Storage
+        let myGarden = JSON.parse(localStorage.getItem('myGarden_data')) || [
+            {
+                id: "custom_init_1",
+                veggieId: "tomato",
+                plantDate: "2026-05-10",
+                envType: "planter",
+                gardenArea: 1,
+                weekendOnly: true
+            },
+            {
+                id: "custom_init_2",
+                veggieId: "potato",
+                plantDate: "2026-04-12",
+                envType: "field",
+                gardenArea: 2.5,
+                weekendOnly: true
+            }
+        ];
+
+        let locationData = JSON.parse(localStorage.getItem('myGarden_loc')) || {
+            pref: "静岡県",
+            lat: 34.73,
+            lon: 137.73
+        };
+
+        let weatherData = null;
+        let currentCalendarDate = new Date(2026, 4, 17); // May 2026 base representation
+
+        const prefCoords = {
+            "北海道": { lat: 43.06, lon: 141.35 }, "青森県": { lat: 40.82, lon: 140.74 }, "岩手県": { lat: 39.70, lon: 141.15 },
+            "宮城県": { lat: 38.27, lon: 140.87 }, "秋田県": { lat: 39.72, lon: 140.10 }, "山形県": { lat: 38.24, lon: 140.36 },
+            "福島県": { lat: 37.75, lon: 140.47 }, "茨城県": { lat: 36.34, lon: 140.45 }, "栃木県": { lat: 36.57, lon: 139.88 },
+            "群馬県": { lat: 36.39, lon: 139.06 }, "埼玉県": { lat: 35.86, lon: 139.65 }, "千葉県": { lat: 35.61, font: 140.12 },
+            "東京都": { lat: 35.69, lon: 139.69 }, "神奈川県": { lat: 35.45, lon: 139.64 }, "新潟県": { lat: 37.90, lon: 139.02 },
+            "富山県": { lat: 36.70, lon: 137.21 }, "石川県": { lat: 36.59, lon: 136.63 }, "福井県": { lat: 36.07, lon: 136.22 },
+            "山梨県": { lat: 35.66, lon: 138.57 }, "長野県": { lat: 36.65, lon: 138.18 }, "岐阜県": { lat: 35.39, lon: 136.72 },
+            "静岡県": { lat: 34.98, lon: 138.38 }, "愛知県": { lat: 35.18, lon: 136.91 }, "三重県": { lat: 34.73, lon: 136.51 },
+            "滋賀県": { lat: 35.00, lon: 135.87 }, "京都府": { lat: 35.01, lon: 135.76 }, "大阪府": { lat: 34.69, lon: 135.50 },
+            "兵庫県": { lat: 34.69, lon: 135.18 }, "奈良県": { lat: 34.69, lon: 135.83 }, "和歌山県": { lat: 34.22, lon: 135.17 },
+            "鳥取県": { lat: 35.50, lon: 134.24 }, "島根県": { lat: 35.47, lon: 133.05 }, "岡山県": { lat: 34.66, lon: 133.93 },
+            "広島県": { lat: 34.39, lon: 132.46 }, "山口県": { lat: 34.19, lon: 131.47 }, "徳島県": { lat: 34.07, lon: 134.56 },
+            "香川県": { lat: 34.34, lon: 134.04 }, "愛媛県": { lat: 33.84, lon: 132.77 }, "高知県": { lat: 33.56, lon: 133.53 },
+            "福岡県": { lat: 33.61, lon: 130.42 }, "佐賀県": { lat: 33.25, lon: 130.30 }, "長崎県": { lat: 32.74, lon: 129.87 },
+            "熊本県": { lat: 32.79, lon: 130.74 }, "大分県": { lat: 33.24, lon: 131.61 }, "宮崎県": { lat: 31.91, lon: 131.42 },
+            "鹿児島県": { lat: 31.56, lon: 130.56 }, "沖縄県": { lat: 26.21, lon: 127.68 }
+        };
+
+        // 3. Complete database of 20 typical home gardening vegetables + dynamic custom user veggies
+        let baseVegetables = [
+            { id: "tomato", name: "ミニトマト", category: "fruit", emoji: "🍅", level: "★☆☆", duration: 75, interval: "毎日1回", sun: "大好き", fertilizer: "中", plantingMonths: [4, 5, 6], desc: "プランター栽培の王様。わき芽を早めに手で摘み取る「わき芽かき」を徹底することが収穫量を増やす最大の秘訣です。乾燥気味に育てることで、果実の甘みがぐっと凝縮されます。" },
+            { id: "eggplant", name: "ナス", category: "fruit", emoji: "🍆", level: "★★☆", duration: 80, interval: "2日1回", sun: "大好き", fertilizer: "多め", plantingMonths: [4, 5, 6], desc: "ナスは水分と肥料を大量に消費するため、「水喰い、肥料喰い」と言われます。夏の乾燥を防ぐマルチングや敷きワラが効果的です。下方の余分な葉やわき芽は積極的に整理しましょう。" },
+            { id: "cucumber", name: "きゅうり", category: "fruit", emoji: "🥒", level: "★☆☆", duration: 60, interval: "毎日1回", sun: "大好き", fertilizer: "普通", plantingMonths: [4, 5, 6, 7], desc: "収穫が始まると毎日ものすごいスピードで成長します。15cm程度で若いうちに収穫すると株が疲れず、秋まで長期間楽しめます。" },
+            { id: "pepper", name: "ピーマン", category: "fruit", emoji: "🫑", level: "★☆☆", duration: 75, interval: "2日1回", sun: "普通", fertilizer: "中", plantingMonths: [4, 5, 6], desc: "病害虫が少なく、初心者でも絶対に失敗しない優等生です。一番最初の実を小さいうちに収穫すると、それ以降の生育が安定します。" },
+            { id: "potato", name: "じゃがいも", category: "root", emoji: "🥔", level: "★☆☆", duration: 100, interval: "控えめ", sun: "大好き", fertilizer: "中", plantingMonths: [2, 3, 4, 8, 9], desc: "春植えと秋植えの2回チャンスがあります。種芋が露出して緑化すると毒素ができるため、しっかりと土をかぶせる「土寄せ」が重要です。" },
+            { id: "sweetpotato", name: "さつまいも", category: "root", emoji: "🍠", level: "★☆☆", duration: 120, interval: "ほぼ不要", sun: "大好き", fertilizer: "極小", plantingMonths: [5, 6], desc: "肥料を与えすぎると葉ばかり茂って芋が育たない「つるぼけ」が発生します。水やりもほぼ雨水だけで育つため非常に育てやすいです。" },
+            { id: "okra", name: "オクラ", category: "fruit", emoji: "🌿", level: "★☆☆", duration: 70, interval: "毎日1回", sun: "大好き", fertilizer: "中", plantingMonths: [5, 6], desc: "暑さに非常に強く、夏場に次々と美しい花を咲かせます。実は1日放置するだけで驚くほど固くなるため、小さく柔らかいうちの朝どりを心がけましょう。" },
+            { id: "edamame", name: "エダマメ", category: "leaf", emoji: "🫛", level: "★☆☆", duration: 85, interval: "2日1回", sun: "大好き", fertilizer: "少なめ", plantingMonths: [4, 5, 6], desc: "マメ科特有 of 根粒菌が窒素を作るため、肥料は控えめ。最大の敵はサヤができる時期のカメムシです。網目の細かい防虫ネットで覆うのが効果的。" },
+            { id: "strawberry", name: "イチゴ", category: "fruit", emoji: "🍓", level: "★★☆", duration: 200, interval: "2日1回", sun: "普通", fertilizer: "普通", plantingMonths: [10, 11], desc: "秋に植え付け、冬越しさせて春〜初夏に収穫します。マルチングをして実に土がつかないようにすると病気を予防できます。" },
+            { id: "pumpkin", name: "カボチャ", category: "fruit", emoji: "🎃", level: "★★☆", duration: 95, interval: "控えめ", sun: "大好き", fertilizer: "少なめ", plantingMonths: [4, 5], desc: "つるが非常に広く広がるためスペースが必要です。確実に実をつけるため、朝の9時までに咲いた雌花に雄花をトントンとあてる「人工授粉」がおすすめ。" },
+            { id: "daikon", name: "大根", category: "root", emoji: "🥖", level: "★★☆", duration: 75, interval: "2日1回", sun: "普通", fertilizer: "普通", plantingMonths: [3, 4, 9, 10], desc: "秋まき大根が育てやすく、病気も少ないです。根が深く伸びるため、土壌の耕しと石の除去を丁寧に行うのが成功の近道です。" },
+            { id: "carrot", name: "人参", category: "root", emoji: "🥕", level: "★★★", duration: 110, interval: "毎日1回", sun: "普通", fertilizer: "普通", plantingMonths: [3, 4, 7, 8], desc: "「発芽させれば8割成功」と言われるほど最初の発芽が難しいです。光を好むため、土を薄くかけ、発芽するまで数日間は絶対に乾燥させないよう不織布を敷くのが重要です。" },
+            { id: "onion", name: "玉ねぎ", category: "root", emoji: "🧅", level: "★★☆", duration: 180, interval: "控えめ", sun: "普通", fertilizer: "普通", plantingMonths: [10, 11], desc: "秋に植え付け、翌年の初夏に収穫します。春先の急な成長期に肥料が切れると玉が大きくならないため、タイミングのいい追肥が重要です。" },
+            { id: "cabbage", name: "キャベツ", category: "leaf", emoji: "🥬", level: "★★☆", duration: 90, interval: "2日1回", sun: "普通", fertilizer: "多め", plantingMonths: [3, 4, 7, 8, 9], desc: "モンシロチョウのアオムシがとにかく大好きです。植え付けたその日のうちに防虫ネットでトンネルを作らないと、あっという間に食べ尽くされます。" },
+            { id: "lettuce", name: "レタス", category: "leaf", emoji: "🥗", level: "★☆☆", duration: 55, interval: "2日1回", sun: "普通", fertilizer: "普通", plantingMonths: [3, 4, 8, 9], desc: "キク科の野菜は害虫が非常に付きにくく、家庭菜園向きです。水はけがよく涼しい気候を好みます。プランターで手軽に楽しめます。" },
+            { id: "komatsuna", name: "小松菜", category: "leaf", emoji: "🍃", level: "★☆☆", duration: 30, interval: "毎日1回", sun: "普通", fertilizer: "少なめ", plantingMonths: [3, 4, 5, 6, 9, 10], desc: "ほぼ一年中いつでもまけて、30日前後でスピード収穫できるためビギナーに最適。乾燥させないように育てるのがコツです。" },
+            { id: "spinach", name: "ほうれん草", category: "leaf", emoji: "🌱", level: "★★☆", duration: 45, interval: "2日1回", sun: "普通", fertilizer: "普通", plantingMonths: [9, 10, 11], desc: "酸性土壌を非常に嫌うため、事前に苦土石灰をしっかりと土に混ぜてアルカリ性寄りにさせることが成功の必須条件です。" },
+            { id: "negi", name: "ネギ", category: "leaf", emoji: "🎋", level: "★★☆", duration: 120, interval: "控えめ", sun: "普通", fertilizer: "普通", plantingMonths: [3, 4, 5, 10], desc: "白い部分を長く伸ばすために、生育に沿って徐々に土を高く盛り上げていく「土寄せ・土かけ」を繰り返します。" },
+            { id: "shishito", name: "シシトウ", category: "fruit", emoji: "🌶️", level: "★☆☆", duration: 70, interval: "2日1回", sun: "普通", fertilizer: "普通", plantingMonths: [4, 5, 6], desc: "ピーマンの仲間で、1本の株から驚くほどたくさん取れます。乾燥や肥料不足のストレスが起きると、激辛の実が誕生するので注意。" },
+            { id: "radish", name: "ラディッシュ", category: "root", emoji: "🔴", level: "★☆☆", duration: 25, interval: "毎日1回", sun: "普通", fertilizer: "不要", plantingMonths: [3, 4, 5, 9, 10], desc: "和名「二十日大根」の通り、3週間〜1ヶ月でコロンと丸く赤い大根が収穫できます。ベランダの小さな鉢でも簡単に育ちます。" }
+        ];
+
+        let customVegetables = JSON.parse(localStorage.getItem('myGarden_custom_veggies')) || [];
+
+        function getFullVegetableList() {
+            return [...baseVegetables, ...customVegetables];
+        }
+
+        // 4. Proverb Database
+        const proverbs = [
+            "「ジャガイモは雨の日に掘るな、腐りの元」",
+            "「ナスの根と女の知恵は伸びるのが早い」",
+            "「大根は耕して作れ、人参は踏んで作れ」",
+            "「朝露が降りる年は、スイカが甘く実る」",
+            "「トマトのわき芽をためらう者は、甘いトマトを得られず」",
+            "「秋ナスのトゲは、極上のお世話がされた印」",
+            "「土を愛さぬ者に、土からの恩返しはない」",
+            "「キャベツは虫に譲るな、防虫ネットは植え付け当日に行え」"
+        ];
+
+        // Global State for Tutorial
+        let currentTutorialStep = 1;
+
+        // On App Start
+        window.addEventListener('DOMContentLoaded', () => {
+            initPrefectures();
+            renderVegetableGrid();
+            renderMyGarden();
+            fetchWeather();
+            displayRandomProverb();
+            switchTab('garden');
+            populateCustomSelector();
+            setupMonthsCheckboxes();
+            
+            checkPwaEnvironment();
+
+            // Auto calculate warning on custom setup
+            document.getElementById('add-plant-date').value = "2026-05-17";
+            document.getElementById('add-plant-date').addEventListener('change', checkPlantingSeasonWarning);
+            document.getElementById('custom-vege-selector').addEventListener('change', checkPlantingSeasonWarning);
+
+            // Tutorial Trigger (First time only)
+            const isTutorialDone = localStorage.getItem('myGarden_tutorial_done');
+            if (!isTutorialDone) {
+                openTutorialModal(false);
+            }
+        });
+
+        // Listen to beforeinstallprompt for direct install capabilities
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            updateInstallUI('direct');
+        });
+
+        function checkPwaEnvironment() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            
+            if (isStandalone) {
+                document.getElementById('pwa-install-banner').classList.add('hidden');
+                return;
+            }
+
+            if (sessionStorage.getItem('pwa_banner_dismissed') === 'true') {
+                return;
+            }
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            
+            if (isIOS) {
+                updateInstallUI('ios');
+            } else {
+                if (deferredPrompt) {
+                    updateInstallUI('direct');
+                } else {
+                    updateInstallUI('direct-explain');
+                }
+            }
+        }
+
+        function updateInstallUI(mode) {
+            const banner = document.getElementById('pwa-install-banner');
+            const btnDirect = document.getElementById('pwa-btn-direct');
+            const btnIos = document.getElementById('pwa-btn-ios-guide');
+            const textDesc = document.getElementById('pwa-install-text');
+
+            banner.classList.remove('hidden');
+
+            if (mode === 'direct') {
+                btnDirect.classList.remove('hidden');
+                btnIos.classList.add('hidden');
+                textDesc.innerText = "タップするだけでホーム画面に追加できます！アプリ化するとサクサク軽快に動きます。";
+
+                btnDirect.onclick = async () => {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        showToast("アプリの追加をリクエストしました！");
+                        banner.classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                };
+            } else if (mode === 'ios') {
+                btnDirect.classList.add('hidden');
+                btnIos.classList.remove('hidden');
+                textDesc.innerText = "iPhoneをご利用ですね！簡単な手順でいつでも全画面アプリとして起動できます。";
+                
+                btnIos.onclick = () => {
+                    openIosInstallModal();
+                };
+            } else if (mode === 'direct-explain') {
+                btnDirect.classList.remove('hidden');
+                btnIos.classList.add('hidden');
+                textDesc.innerText = "お使いのブラウザメニューから、または下のボタンから簡単にホーム画面に追加できます！";
+                
+                btnDirect.onclick = () => {
+                    showToast("ブラウザ右上の「︙」メニューから「アプリをインストール」または「ホームに追加」を選んでください！", "💡");
+                };
+            }
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('pwa-install-banner').classList.add('hidden');
+            sessionStorage.setItem('pwa_banner_dismissed', 'true');
+        }
+
+        function openIosInstallModal() {
+            const modal = document.getElementById('modal-ios-install');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        // --- Tutorial Controller ---
+        function openTutorialModal(isManual = false) {
+            currentTutorialStep = 1;
+            showTutorialStep(1);
+
+            const modal = document.getElementById('modal-tutorial');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        function closeTutorialModal() {
+            const modal = document.getElementById('modal-tutorial');
+            modal.firstElementChild.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+            
+            // Mark as done
+            localStorage.setItem('myGarden_tutorial_done', 'true');
+        }
+
+        function showTutorialStep(step) {
+            document.querySelectorAll('.tutorial-slide').forEach(slide => slide.classList.add('hidden'));
+            document.getElementById(`slide-${step}`).classList.remove('hidden');
+
+            // Dots Highlight
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (i === step) {
+                    dot.className = "w-6 h-1.5 rounded-full bg-emerald-500 transition-all duration-300";
+                } else {
+                    dot.className = "w-2 h-1.5 rounded-full bg-slate-200 transition-all duration-300";
+                }
+            }
+
+            const prevBtn = document.getElementById('tutorial-prev');
+            const nextBtn = document.getElementById('tutorial-next');
+
+            if (step === 1) {
+                prevBtn.classList.add('invisible');
+            } else {
+                prevBtn.classList.remove('invisible');
+            }
+
+            if (step === 3) {
+                nextBtn.innerText = "はじめる！";
+                nextBtn.className = "text-xs font-black text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 px-6 py-3 rounded-full shadow-lg shadow-emerald-100 active:scale-95 transition-all";
+            } else {
+                nextBtn.innerText = "次へ";
+                nextBtn.className = "text-xs font-black text-white bg-emerald-500 hover:bg-emerald-600 px-6 py-3 rounded-full shadow-md shadow-emerald-100 active:scale-95 transition-all";
+            }
+        }
+
+        function moveTutorialStep(offset) {
+            const nextStep = currentTutorialStep + offset;
+            if (nextStep >= 1 && nextStep <= 3) {
+                currentTutorialStep = nextStep;
+                showTutorialStep(currentTutorialStep);
+            } else if (nextStep > 3) {
+                closeTutorialModal();
+            }
+        }
+
+        function closeIosInstallModal() {
+            const modal = document.getElementById('modal-ios-install');
+            modal.firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Setup custom months
+        function setupMonthsCheckboxes() {
+            const grid = document.getElementById('custom-months-grid');
+            grid.innerHTML = '';
+            for(let i=1; i<=12; i++) {
+                grid.innerHTML += `
+                    <label class="flex flex-col items-center p-1 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer">
+                        <span class="text-[9px] font-bold text-slate-500">${i}月</span>
+                        <input type="checkbox" value="${i}" class="custom-month-chk w-3 h-3 accent-emerald-500 mt-1" checked>
+                    </label>
+                `;
+            }
+        }
+
+        function initPrefectures() {
+            const selector = document.getElementById('pref-selector');
+            selector.innerHTML = '';
+            Object.keys(prefCoords).forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.innerText = p;
+                if(p === locationData.pref) opt.selected = true;
+                selector.appendChild(opt);
+            });
+        }
+
+        function populateCustomSelector() {
+            const selector = document.getElementById('custom-vege-selector');
+            selector.innerHTML = '';
+            
+            const list = getFullVegetableList();
+            list.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.innerText = `${v.emoji} ${v.name}`;
+                selector.appendChild(opt);
+            });
+
+            const optNew = document.createElement('option');
+            optNew.value = "NEW_CUSTOM";
+            optNew.innerHTML = "✨ 【新規オリジナル品種の作成】";
+            selector.appendChild(optNew);
+        }
+
+        function onCustomSelectChange() {
+            const selector = document.getElementById('custom-vege-selector');
+            const fields = document.getElementById('custom-creation-fields');
+            if(selector.value === "NEW_CUSTOM") {
+                fields.classList.remove('hidden');
+            } else {
+                fields.classList.add('hidden');
+            }
+            checkPlantingSeasonWarning();
+        }
+
+        // 5. AI Recommendations Generator based on current Month and Temperature
+        function renderRecommendations(currentTemp = 20) {
+            const listContainer = document.getElementById('recommendation-list');
+            const titleContainer = document.getElementById('recommend-title');
+            if (!listContainer) return;
+
+            const currentMonth = 5; 
+            titleContainer.innerHTML = `今月(${currentMonth}月)の植えどき推奨野菜`;
+
+            let suitable = getFullVegetableList().filter(v => v.plantingMonths && v.plantingMonths.includes(currentMonth));
+
+            suitable.forEach(v => {
+                let score = 0;
+                if (v.level === "★☆☆") score += 30;
+                else if (v.level === "★★☆") score += 20;
+                else score += 10;
+
+                if (currentTemp >= 24) {
+                    if (["okra", "sweetpotato", "tomato", "cucumber", "shishito", "pepper"].includes(v.id)) {
+                        score += 50; 
+                    }
+                } else if (currentTemp < 15) {
+                    if (["lettuce", "komatsuna", "spinach", "radish", "daikon"].includes(v.id)) {
+                        score += 50; 
+                    }
+                } else {
+                    if (["tomato", "cucumber", "edamame", "radish", "komatsuna"].includes(v.id)) {
+                        score += 40;
+                    }
+                }
+                v.aiMatchScore = score;
+            });
+
+            suitable.sort((a, b) => (b.aiMatchScore || 0) - (a.aiMatchScore || 0));
+            const top4 = suitable.slice(0, 4);
+
+            listContainer.innerHTML = "";
+            
+            if (top4.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="col-span-2 text-center py-4 text-emerald-200 text-xs font-bold">
+                        現在の気候に適合する最適な推奨野菜が見つかりませんでした。
+                    </div>
+                `;
+                return;
+            }
+
+            top4.forEach(v => {
+                const harvestMonth = (currentMonth + Math.ceil(v.duration / 30)) % 12 || 12;
+
+                const itemCard = document.createElement('div');
+                itemCard.className = "bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex flex-col justify-between hover:bg-white/20 active:scale-[0.98] transition-all cursor-pointer";
+                itemCard.onclick = () => quickPlantRecommend(v.id);
+
+                itemCard.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-1.5">
+                            <span class="text-2xl">${v.emoji}</span>
+                            <span class="text-[8px] bg-yellow-300 text-emerald-950 px-1.5 py-0.5 rounded-full font-black">AI推奨</span>
+                        </div>
+                        <h3 class="font-extrabold text-xs text-white truncate">${v.name}</h3>
+                        <p class="text-[8px] text-emerald-100 mt-0.5">難度: ${v.level} | 目安:${v.duration}日</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-white/10 flex justify-between items-center text-[9px] text-yellow-300 font-bold">
+                        <span>${harvestMonth}月頃 収穫!</span>
+                        <i class="fa-solid fa-angle-right text-white/50 text-[8px]"></i>
+                    </div>
+                `;
+                listContainer.appendChild(itemCard);
+            });
+        }
+
+        function checkPlantingSeasonWarning() {
+            const selector = document.getElementById('custom-vege-selector');
+            const dateVal = document.getElementById('add-plant-date').value;
+            const warningBox = document.getElementById('season-mismatch-warning');
+
+            if(!dateVal || selector.value === "NEW_CUSTOM") {
+                warningBox.classList.add('hidden');
+                return;
+            }
+
+            const plantMonth = new Date(dateVal).getMonth() + 1;
+            const veggie = getFullVegetableList().find(v => v.id === selector.value);
+            
+            if (veggie && veggie.plantingMonths) {
+                if (!veggie.plantingMonths.includes(plantMonth)) {
+                    warningBox.classList.remove('hidden');
+                } else {
+                    warningBox.classList.add('hidden');
+                }
+            } else {
+                warningBox.classList.add('hidden');
+            }
+        }
+
+        // 6. Tab & Navigation Controller
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('text-emerald-600', 'font-black');
+                el.classList.add('text-slate-400', 'font-medium');
+            });
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            activeNav.classList.remove('text-slate-400', 'font-medium');
+            activeNav.classList.add('text-emerald-600', 'font-black');
+
+            if (tabName === 'calendar') {
+                renderCalendar();
+            }
+        }
+
+        // Modals Toggle
+        function openAddCustomModal() {
+            document.getElementById('modal-add-custom').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('modal-add-custom').firstElementChild.classList.remove('translate-y-full');
+            }, 10);
+            checkPlantingSeasonWarning();
+        }
+
+        function closeAddCustomModal() {
+            document.getElementById('modal-add-custom').firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                document.getElementById('modal-add-custom').classList.add('hidden');
+            }, 300);
+        }
+
+        function toggleAddAreaInput() {
+            const select = document.getElementById('add-env-type');
+            const areaBox = document.getElementById('add-area-container');
+            if (select.value === 'field') {
+                areaBox.classList.remove('hidden');
+            } else {
+                areaBox.classList.add('hidden');
+            }
+        }
+
+        function toggleAddAreaInputForCard(id) {
+            const env = document.getElementById(`card-env-${id}`).value;
+            const container = document.getElementById(`card-area-container-${id}`);
+            if (env === 'field') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+            updatePlantedItemConfig(id);
+        }
+
+        function openLocationModal() {
+            document.getElementById('modal-location').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('modal-location').firstElementChild.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeLocationModal() {
+            document.getElementById('modal-location').firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                document.getElementById('modal-location').classList.add('hidden');
+            }, 300);
+        }
+
+        // Quick action: Recommend tap
+        function quickPlantRecommend(veggieId) {
+            openAddCustomModal();
+            document.getElementById('custom-vege-selector').value = veggieId;
+            onCustomSelectChange();
+            showToast("🥦 野菜を選択しました。開始日等を設定してください！");
+        }
+
+        // Toast
+        function showToast(message, icon = "🌱") {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-message').innerText = message;
+            t.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                t.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // 7. Core Crud & LocalStorage Logic for My Garden
+        function savePlantedVegetable() {
+            const selector = document.getElementById('custom-vege-selector');
+            const plantDate = document.getElementById('add-plant-date').value;
+            const envType = document.getElementById('add-env-type').value;
+            const gardenArea = parseFloat(document.getElementById('add-garden-area').value) || 1.0;
+            const weekendOnly = document.getElementById('add-weekend-only').checked;
+
+            if (!plantDate) {
+                showToast("⚠️ 日付を入力してください", "❌");
+                return;
+            }
+
+            let finalVeggieId = selector.value;
+
+            if (selector.value === "NEW_CUSTOM") {
+                const name = document.getElementById('custom-name').value.trim();
+                const emoji = document.getElementById('custom-emoji').value.trim();
+                const level = document.getElementById('custom-level').value;
+                const duration = parseInt(document.getElementById('custom-duration').value) || 60;
+                
+                let months = [];
+                document.querySelectorAll('.custom-month-chk:checked').forEach(el => {
+                    months.push(parseInt(el.value));
+                });
+
+                if(!name) {
+                    showToast("⚠️ 名前を入力してください", "❌");
+                    return;
+                }
+
+                finalVeggieId = "custom_" + Date.now();
+                const newVeg = {
+                    id: finalVeggieId,
+                    name: name,
+                    category: "leaf",
+                    emoji: emoji || "🌱",
+                    level: level,
+                    duration: duration,
+                    interval: "適宜",
+                    sun: "普通",
+                    fertilizer: "普通",
+                    plantingMonths: months.length > 0 ? months : [1,2,3,4,5,6,7,8,9,10,11,12],
+                    desc: "あなたが追加したオリジナル品種です。"
+                };
+
+                customVegetables.push(newVeg);
+                localStorage.setItem('myGarden_custom_veggies', JSON.stringify(customVegetables));
+                populateCustomSelector();
+            }
+
+            const newPlantedItem = {
+                id: "planted_" + Date.now(),
+                veggieId: finalVeggieId,
+                plantDate: plantDate,
+                envType: envType,
+                gardenArea: gardenArea,
+                weekendOnly: weekendOnly
+            };
+
+            myGarden.unshift(newPlantedItem);
+            saveMyGardenToStorage();
+            renderMyGarden();
+            closeAddCustomModal();
+            showToast("マイ菜園に登録しました！");
+        }
+
+        function deletePlantedItem(id) {
+            myGarden = myGarden.filter(item => item.id !== id);
+            saveMyGardenToStorage();
+            renderMyGarden();
+            showToast("野菜のお世話記録を削除しました", "🗑️");
+        }
+
+        function saveMyGardenToStorage() {
+            localStorage.setItem('myGarden_data', JSON.stringify(myGarden));
+        }
+
+        // 8. Dynamic Timeline & Schedule Generator (Pro Farmers wisdom built-in)
+        function calculateTimelineSteps(plantedItem) {
+            const list = getFullVegetableList();
+            const veggie = list.find(v => v.id === plantedItem.veggieId) || {
+                name: "未知の野菜", emoji: "🌱", duration: 60, desc: "品種不明です。"
+            };
+
+            const baseDuration = veggie.duration;
+            const plantD = new Date(plantedItem.plantDate);
+
+            let stepOffsets = [
+                { title: "発芽・初期管理", ratio: 0.1, desc: "まいた種から可愛い新芽が顔を出す頃です。乾燥させないように注意してください。" },
+                { title: "間引き or 支柱立て", ratio: 0.3, desc: "成長の良い株を一本立ちさせ、周りに支柱やネットを張って支えます。" },
+                { title: "第1回 追肥＆土寄せ", ratio: 0.5, desc: "株が急成長する時期。適量の化成肥料を与え、倒れないよう土を株元に寄せます。" },
+                { title: "第2回 追肥＆お世話", ratio: 0.75, desc: "花やつぼみがつく時期です。最後のひと押しに肥料とお水をたっぷりあげましょう。" },
+                { title: "大収穫祭！🎉", ratio: 1.0, desc: "いよいよ実り。最も美味しい絶好のタイミングで収穫を楽しみましょう！" }
+            ];
+
+            return stepOffsets.map(s => {
+                let d = new Date(plantD);
+                let days = Math.round(baseDuration * s.ratio);
+                
+                if (weatherData && weatherData.current_weather) {
+                    const temp = weatherData.current_weather.temperature;
+                    if(temp > 24) days -= Math.round(days * 0.08); 
+                    if(temp < 15) days += Math.round(days * 0.08); 
+                }
+
+                d.setDate(d.getDate() + days);
+
+                if (plantedItem.weekendOnly) {
+                    const dow = d.getDay(); 
+                    if (dow !== 0 && dow !== 6) {
+                        const shift = dow <= 3 ? -(dow) : (6 - dow);
+                        d.setDate(d.getDate() + shift);
+                    }
+                }
+
+                let fertMsg = null;
+                if(s.title.includes("追肥")) {
+                    if (plantedItem.envType === 'field') {
+                        const grams = Math.round(50 * plantedItem.gardenArea);
+                        fertMsg = `化成肥料 (8-8-8等) 約${grams}g (およそ片手で ${Math.max(1, Math.round(grams/30))} 握り)`;
+                    } else {
+                        fertMsg = `液体肥料を薄めて(週1回目安) または 固形化成肥料をペットボトルキャップ1杯分`;
+                    }
+                }
+
+                return {
+                    title: s.title,
+                    date: d,
+                    desc: s.desc,
+                    fertilizer: fertMsg
+                };
+            });
+        }
+
+        // 9. My Garden List UI Renderer with Accordions
+        function renderMyGarden() {
+            const listContainer = document.getElementById('my-planted-list');
+            listContainer.innerHTML = '';
+
+            if (myGarden.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-12 bg-white rounded-3xl border border-dashed border-slate-200">
+                        <span class="text-4xl mb-3 block">🧑‍🌾</span>
+                        <p class="text-xs font-bold text-slate-400">まだマイ菜園に登録された野菜がありません。</p>
+                        <p class="text-[10px] text-slate-300 mt-1">「新規野菜登録」から野菜を記録しましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const list = getFullVegetableList();
+
+            myGarden.forEach(item => {
+                const veggie = list.find(v => v.id === item.veggieId);
+                if (!veggie) return; 
+
+                const timelineSteps = calculateTimelineSteps(item);
+                const nextStep = timelineSteps.find(s => s.date > new Date()) || timelineSteps[timelineSteps.length - 1];
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl shadow-sm border border-slate-100 p-5 relative overflow-hidden page-fade";
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-4xl bg-emerald-50 p-2.5 rounded-2xl">${veggie.emoji}</span>
+                            <div>
+                                <h3 class="font-black text-slate-800 text-sm flex items-center gap-1.5">
+                                    ${veggie.name}
+                                </h3>
+                                <p class="text-[9px] text-slate-400 font-bold">植え付け：${item.plantDate} (${item.envType === 'planter' ? 'プランター' : '地植え' + item.gardenArea + '㎡'})</p>
+                            </div>
+                        </div>
+                        <button onclick="deletePlantedItem('${item.id}')" class="text-slate-300 hover:text-red-400 text-xs p-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-emerald-50/50 p-3 rounded-2xl border border-emerald-100/30 mb-4 text-xs">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-extrabold text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">次回お世話予測</span>
+                            <span class="text-[10px] font-bold text-emerald-800">${formatDateJP(nextStep.date)}頃</span>
+                        </div>
+                        <p class="font-black text-slate-800 text-xs">${nextStep.title}</p>
+                        <p class="text-[10px] text-slate-500 mt-1 font-medium leading-relaxed">${nextStep.desc}</p>
+                        ${nextStep.fertilizer ? `<p class="text-[9px] text-emerald-800 font-black mt-1"><i class="fa-solid fa-flask"></i> 肥料：${nextStep.fertilizer}</p>` : ''}
+                    </div>
+
+                    <div class="border-t border-slate-50 pt-3 mt-1 flex justify-between items-center text-[10px] text-slate-500">
+                        <button onclick="toggleTimelineDetail('${item.id}')" class="font-bold text-emerald-600 flex items-center gap-1">
+                            <i id="eye-icon-${item.id}" class="fa-solid fa-chevron-down"></i> <span id="eye-text-${item.id}">お世話計画全体を見る</span>
+                        </button>
+                        <button onclick="toggleCardConfig('${item.id}')" class="font-semibold text-slate-400 flex items-center gap-1">
+                            <i class="fa-solid fa-sliders"></i> 設定変更
+                        </button>
+                    </div>
+
+                    <div id="config-panel-${item.id}" class="hidden mt-3 bg-slate-50/80 p-3 rounded-2xl flex flex-col gap-2.5 border border-slate-100">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[9px] font-black text-slate-400">日付修正</label>
+                                <input id="card-date-${item.id}" type="date" value="${item.plantDate}" onchange="updatePlantedItemConfig('${item.id}')" class="w-full bg-white border border-slate-100 rounded-xl px-2.5 py-1.5 text-[10px] font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-black text-slate-400">お世話曜日</label>
+                                <select id="card-weekend-${item.id}" onchange="updatePlantedItemConfig('${item.id}')" class="w-full bg-white border border-slate-100 rounded-xl px-2 py-1.5 text-[10px] font-bold">
+                                    <option value="true" ${item.weekendOnly ? 'selected':''}>週末メイン</option>
+                                    <option value="false" ${!item.weekendOnly ? 'selected':''}>平日OK</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[9px] font-black text-slate-400">スタイル</label>
+                                <select id="card-env-${item.id}" onchange="toggleAddAreaInputForCard('${item.id}')" class="w-full bg-white border border-slate-100 rounded-xl px-2 py-1.5 text-[10px] font-bold">
+                                    <option value="planter" ${item.envType==='planter'?'selected':''}>プランター</option>
+                                    <option value="field" ${item.envType==='field'?'selected':''}>地植え</option>
+                                </select>
+                            </div>
+                            <div id="card-area-container-${item.id}" class="${item.envType==='planter'?'hidden':''}">
+                                <label class="text-[9px] font-black text-slate-400">面積 (㎡)</label>
+                                <input id="card-area-${item.id}" type="number" min="0.1" step="0.1" value="${item.gardenArea}" onchange="updatePlantedItemConfig('${item.id}')" class="w-full bg-white border border-slate-100 rounded-xl px-2.5 py-1.5 text-[10px] font-bold">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="timeline-detail-${item.id}" class="hidden mt-4 pt-4 border-t border-slate-100">
+                        <h4 class="text-[10px] font-black text-slate-400 tracking-wider mb-3">🛠️ 種まきから大収穫祭までのロードマップ</h4>
+                        <div class="relative pl-4 border-l-2 border-slate-100/80 flex flex-col gap-4">
+                            ${timelineSteps.map(step => {
+                                const isPassed = step.date < new Date();
+                                return `
+                                    <div class="relative text-[10px] text-slate-600">
+                                        <div class="absolute -left-[21px] top-0.5 w-2.5 h-2.5 rounded-full ${isPassed ? 'bg-emerald-500 ring-4 ring-emerald-100/50' : 'bg-slate-300'}"></div>
+                                        <div class="flex justify-between items-start font-bold">
+                                            <span class="${isPassed ? 'text-slate-400' : 'text-slate-800'}">${step.title}</span>
+                                            <span class="text-[9px] ${isPassed ? 'text-slate-300' : 'text-emerald-700'}">${formatDateJP(step.date)}</span>
+                                        </div>
+                                        <p class="text-[9px] text-slate-400 mt-0.5 font-medium leading-relaxed">${step.desc}</p>
+                                        ${step.fertilizer ? `<p class="text-[8px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-1 rounded-lg mt-1 inline-block"><i class="fa-solid fa-flask"></i> ${step.fertilizer}</p>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function toggleTimelineDetail(id) {
+            const el = document.getElementById(`timeline-detail-${id}`);
+            const text = document.getElementById(`eye-text-${id}`);
+            const icon = document.getElementById(`eye-icon-${id}`);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                text.innerText = "スケジュール全体を折りたたむ";
+                icon.className = "fa-solid fa-chevron-up";
+            } else {
+                el.classList.add('hidden');
+                text.innerText = "お世話計画全体を見る";
+                icon.className = "fa-solid fa-chevron-down";
+            }
+        }
+
+        function toggleCardConfig(id) {
+            const el = document.getElementById(`config-panel-${id}`);
+            el.classList.toggle('hidden');
+        }
+
+        function updatePlantedItemConfig(id) {
+            const item = myGarden.find(x => x.id === id);
+            if (!item) return;
+
+            item.plantDate = document.getElementById(`card-date-${id}`).value;
+            item.weekendOnly = document.getElementById(`card-weekend-${id}`).value === 'true';
+            item.envType = document.getElementById(`card-env-${id}`).value;
+            const areaInput = document.getElementById(`card-area-${id}`);
+            if (areaInput) {
+                item.gardenArea = parseFloat(areaInput.value) || 1.0;
+            }
+
+            saveMyGardenToStorage();
+            renderMyGarden();
+        }
+
+        // 10. Calendar Dynamic Renderer
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const header = document.getElementById('calendar-month-year');
+            if(!grid) return;
+
+            grid.innerHTML = '';
+            
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth(); // 0-indexed
+
+            header.innerText = `${year}年 ${month + 1}月`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const prevTotalDays = new Date(year, month, 0).getDate();
+
+            const list = getFullVegetableList();
+            const monthlyEvents = [];
+
+            myGarden.forEach(item => {
+                const veggie = list.find(v => v.id === item.veggieId);
+                if (!veggie) return;
+
+                const steps = calculateTimelineSteps(item);
+                steps.forEach(step => {
+                    const stepD = new Date(step.date);
+                    if(stepD.getFullYear() === year && stepD.getMonth() === month) {
+                        monthlyEvents.push({
+                            day: stepD.getDate(),
+                            veggie: veggie,
+                            step: step,
+                            item: item
+                        });
+                    }
+                });
+            });
+
+            // 1. Prev month trailing days
+            for(let i = firstDayIndex; i > 0; i--) {
+                const day = prevTotalDays - i + 1;
+                const cell = document.createElement('div');
+                cell.className = "bg-slate-100/50 text-slate-300 min-h-[55px] p-1 rounded-lg text-left flex flex-col justify-between opacity-50";
+                cell.innerHTML = `<span class="font-semibold text-[10px]">${day}</span>`;
+                grid.appendChild(cell);
+            }
+
+            // 2. Active month days
+            const today = new Date();
+            for(let d = 1; d <= totalDays; d++) {
+                const cell = document.createElement('div');
+                
+                const isCurrentSimulated = (year === 2026 && month === 4 && d === 17); // May 17, 2026
+                const borderStyle = isCurrentSimulated 
+                    ? "border-2 border-emerald-500 bg-emerald-50/20" 
+                    : "border border-slate-100 bg-white";
+
+                cell.className = `${borderStyle} hover:bg-slate-50 min-h-[55px] p-1 rounded-xl text-left flex flex-col justify-between cursor-pointer transition-colors relative`;
+
+                const dayEvents = monthlyEvents.filter(e => e.day === d);
+
+                let eventMarkup = '';
+                if(dayEvents.length > 0) {
+                    const emojis = dayEvents.slice(0, 3).map(e => `
+                        <span class="text-xs" title="${e.veggie.name}: ${e.step.title}">${e.veggie.emoji}</span>
+                    `).join('');
+                    
+                    const excess = dayEvents.length > 3 ? `<span class="text-[8px] bg-slate-200 text-slate-700 px-1 rounded-full font-black font-mono">+${dayEvents.length - 3}</span>` : '';
+
+                    eventMarkup = `
+                        <div class="flex flex-wrap items-center gap-0.5 mt-1 justify-start">
+                            ${emojis}
+                            ${excess}
+                        </div>
+                    `;
+                }
+
+                cell.innerHTML = `
+                    <div class="flex justify-between items-center w-full">
+                        <span class="font-extrabold text-[10px] text-slate-700">${d}</span>
+                        ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse"></span>` : ''}
+                    </div>
+                    ${eventMarkup}
+                `;
+
+                cell.onclick = () => {
+                    if (dayEvents.length > 0) {
+                        openTaskDetailModal(`${year}年${month + 1}月${d}日`, dayEvents);
+                    } else {
+                        showToast(`💡 ${month + 1}月${d}日にお世話の予定はありません。`, "🌱");
+                    }
+                };
+
+                grid.appendChild(cell);
+            }
+
+            // 3. Next month leading days
+            const remainingGridSpace = 42 - (firstDayIndex + totalDays);
+            for(let i = 1; i <= remainingGridSpace; i++) {
+                const cell = document.createElement('div');
+                cell.className = "bg-slate-100/50 text-slate-300 min-h-[55px] p-1 rounded-lg text-left flex flex-col justify-between opacity-50";
+                cell.innerHTML = `<span class="font-semibold text-[10px]">${i}</span>`;
+                grid.appendChild(cell);
+            }
+        }
+
+        function changeCalendarMonth(offset) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        // 11. Modal Controllers for Tasks & Workload
+        function openTaskDetailModal(dateString, dayEvents) {
+            const modal = document.getElementById('modal-task-detail');
+            const dateTitle = document.getElementById('task-modal-date');
+            const countLabel = document.getElementById('task-modal-count');
+            const content = document.getElementById('task-modal-content');
+
+            dateTitle.innerText = `${dateString} のお世話予定`;
+            countLabel.innerText = `${dayEvents.length}件の作業があります`;
+
+            content.innerHTML = '';
+
+            dayEvents.forEach(e => {
+                const card = document.createElement('div');
+                card.className = "bg-gradient-to-br from-emerald-50/50 to-slate-50 border border-emerald-100/50 rounded-2xl p-4 shadow-sm flex flex-col gap-2";
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center gap-2">
+                            <span class="text-3xl">${e.veggie.emoji}</span>
+                            <div>
+                                <h4 class="font-extrabold text-slate-800 text-xs">${e.veggie.name}</h4>
+                                <p class="text-[9px] text-emerald-800 font-black bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-0.5">
+                                    お世話レベル: ${e.veggie.level}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black bg-amber-500 text-white px-2 py-0.5 rounded-full">${e.step.title}</span>
+                    </div>
+
+                    <p class="text-slate-600 text-[11px] leading-relaxed mt-1 font-medium">
+                        ${e.step.desc}
+                    </p>
+
+                    ${e.step.fertilizer ? `
+                        <div class="bg-amber-50/50 border border-amber-200/50 rounded-xl p-2 mt-1">
+                            <p class="text-[10px] text-amber-900 font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-flask text-amber-600"></i> 必要な肥料と分量
+                            </p>
+                            <p class="text-[9px] text-slate-500 font-semibold mt-0.5">${e.step.fertilizer}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="flex justify-end mt-2 pt-2 border-t border-slate-100">
+                        <button onclick="closeTaskDetailModal(); openVegeDetail('${e.veggie.id}');" class="text-[9px] text-emerald-600 font-black flex items-center gap-1 hover:underline">
+                            <i class="fa-solid fa-book-open"></i> 図鑑で育て方のコツを確認
+                        </button>
+                    </div>
+                `;
+                content.appendChild(card);
+            });
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeTaskDetailModal() {
+            const modal = document.getElementById('modal-task-detail');
+            modal.firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // 12. Vegetable Grid (Encyclopedia) Renderer
+        function renderVegetableGrid(filter = "all") {
+            const grid = document.getElementById('vege-grid');
+            grid.innerHTML = "";
+
+            const list = getFullVegetableList();
+            const filtered = list.filter(v => filter === "all" || v.category === filter);
+            const currentMonth = 5; 
+
+            filtered.forEach(v => {
+                const isPlanted = myGarden.some(item => item.veggieId === v.id);
+                const isBestSeason = v.plantingMonths && v.plantingMonths.includes(currentMonth);
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl p-4 shadow-sm border border-slate-50 relative flex flex-col justify-between hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer";
+                card.onclick = () => openVegeDetail(v.id);
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-3xl">${v.emoji}</span>
+                            <div class="flex flex-col gap-1 items-end">
+                                ${isPlanted ? '<span class="text-[8px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">お世話中</span>' : ''}
+                                ${isBestSeason ? '<span class="text-[8px] font-black bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-full">🔥 今が植え期!</span>' : ''}
+                            </div>
+                        </div>
+                        <h3 class="font-bold text-xs text-slate-800 mb-1">${v.name}</h3>
+                        <div class="flex items-center gap-1 mb-2">
+                            <span class="text-[9px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-bold">難度 ${v.level}</span>
+                        </div>
+                    </div>
+                    <div class="text-[9px] text-slate-400 font-bold flex justify-between items-center mt-2">
+                        <span>目安: ${v.duration}日</span>
+                        <span class="text-emerald-600 text-xs"><i class="fa-solid fa-circle-plus"></i></span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterVegetables(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-100 hover:bg-slate-50 transition-all whitespace-nowrap";
+            });
+            const activeBtn = document.getElementById(`filter-${category}`);
+            activeBtn.className = "filter-btn px-4 py-2 rounded-full text-xs font-black bg-emerald-600 text-white shadow-sm transition-all whitespace-nowrap";
+            renderVegetableGrid(category);
+        }
+
+        // 13. Detail Popups Controller
+        function openVegeDetail(id) {
+            const list = getFullVegetableList();
+            const veggie = list.find(v => v.id === id);
+            if (!veggie) return;
+
+            document.getElementById('detail-title').innerText = `${veggie.emoji} ${veggie.name} の特徴とコツ`;
+            
+            const monthBadgeList = Array.from({length: 12}, (_, i) => {
+                const isSuit = veggie.plantingMonths && veggie.plantingMonths.includes(i+1);
+                return `<span class="px-1.5 py-1 rounded-lg text-center text-[9px] ${isSuit ? 'bg-emerald-500 text-white font-black' : 'bg-slate-100 text-slate-300'}">${i+1}月</span>`;
+            }).join('');
+
+            const content = document.getElementById('detail-content');
+            content.innerHTML = `
+                <div>
+                    <h4 class="font-black text-slate-800 mb-1 text-xs">📝 特徴とプロの育て方のアドバイス</h4>
+                    <p class="text-[11px] leading-relaxed">${veggie.desc}</p>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-2xl flex flex-col gap-2">
+                    <h4 class="font-black text-slate-800 text-[10px]">📊 栽培データ一覧</h4>
+                    <div class="grid grid-cols-2 gap-2 text-[10px]">
+                        <div>💧 水やり頻度: <span class="font-bold text-slate-800">${veggie.interval || '要確認'}</span></div>
+                        <div>☀️ 日光: <span class="font-bold text-slate-800">${veggie.sun || '大好き'}</span></div>
+                        <div>🧪 肥料：<span class="font-bold text-slate-800">${veggie.fertilizer || '普通'}</span></div>
+                        <div>⏱ 収穫時期：<span class="font-bold text-slate-800">植え付け後約 ${veggie.duration}日</span></div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-black text-slate-800 mb-1.5 text-xs">📅 種まき・苗植えカレンダー</h4>
+                    <div class="grid grid-cols-6 gap-1.5">
+                        ${monthBadgeList}
+                    </div>
+                </div>
+
+                <button onclick="quickPlantRecommend('${veggie.id}'); closeVegeDetailModal();" class="w-full bg-emerald-500 text-white font-black py-3.5 rounded-2xl text-[11px] hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-100 mt-2">
+                    この野菜をマイ菜園で育てる
+                </button>
+            `;
+
+            document.getElementById('modal-vege-detail').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('modal-vege-detail').firstElementChild.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeVegeDetailModal() {
+            document.getElementById('modal-vege-detail').firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                document.getElementById('modal-vege-detail').classList.add('hidden');
+            }, 300);
+        }
+
+        // 14. Weather fetching from Open-Meteo
+        async function fetchWeather() {
+            document.getElementById('location-text').innerHTML = `📍 ${locationData.pref}`;
+            const display = document.getElementById('weather-display');
+            display.innerHTML = `
+                <div class="col-span-2 text-center py-4 text-slate-400">
+                    <i class="fa-solid fa-spinner animate-spin text-2xl mb-2 text-emerald-500"></i>
+                    <p class="text-xs">気候データを取得中...</p>
+                </div>
+            `;
+
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${locationData.lat}&longitude=${locationData.lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=Asia%2FTokyo`;
+                const response = await fetch(url);
+                const data = await response.json();
+                weatherData = data;
+
+                const cur = data.current_weather;
+                const weatherCode = cur.weathercode;
+                const temp = Math.round(cur.temperature);
+                
+                const weatherText = getWeatherString(weatherCode);
+                const isRainy = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(weatherCode);
+                
+                display.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-4xl">${weatherText.emoji}</span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">${weatherText.name}</p>
+                            <p class="text-xl font-black text-slate-900">${temp}℃</p>
+                        </div>
+                    </div>
+                    <div class="bg-emerald-50/50 p-2.5 rounded-2xl flex flex-col justify-center text-[10px] text-slate-600 font-bold gap-1">
+                        <div>最高: ${Math.round(data.daily.temperature_2m_max[0])}℃ / 最低: ${Math.round(data.daily.temperature_2m_min[0])}℃</div>
+                        <div class="text-emerald-700 font-bold">☔ 降水量予想: ${data.daily.precipitation_sum[0]} mm</div>
+                    </div>
+                    <div class="col-span-2 pt-3 border-t border-slate-100 flex items-start gap-2">
+                        <span class="text-lg">🤖</span>
+                        <div class="text-[10px] text-slate-600 leading-relaxed font-semibold">
+                            <span class="text-emerald-800 font-black">AIアドバイス: </span>
+                            <span id="ai-weather-opinion">${generateAIWeatherAdvice(temp, isRainy)}</span>
+                        </div>
+                    </div>
+                `;
+
+                renderRecommendations(temp);
+
+            } catch (err) {
+                display.innerHTML = `
+                    <div class="col-span-2 text-center py-4 text-red-500">
+                        <i class="fa-solid fa-triangle-exclamation text-xl mb-1"></i>
+                        <p class="text-[10px] font-bold">お天気データの取得に失敗しました。20℃として計算します。</p>
+                    </div>
+                `;
+                renderRecommendations(20);
+            }
+        }
+
+        function getWeatherString(code) {
+            if (code === 0) return { name: "快晴", emoji: "☀️" };
+            if ([1, 2, 3].includes(code)) return { name: "晴れのち曇り", emoji: "⛅" };
+            if ([45, 48].includes(code)) return { name: "霧", emoji: "🌫️" };
+            if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { name: "雨", emoji: "☔" };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { name: "雪", emoji: "❄️" };
+            return { name: "くもり", emoji: "☁️" };
+        }
+
+        function generateAIWeatherAdvice(temp, isRainy) {
+            if (isRainy) {
+                return "本日は雨が予想されるため、お庭・畑での水やりは極力控え、余分な湿気を逃がす風通しを良くしてください。病気の予防に適しています。";
+            }
+            if (temp >= 25) {
+                return "現在、非常に気温が高くなっています！特に朝・夕方に、プランター栽培の土がカラカラにならないよう、底から水が染み出るまでたっぷり水やりを行い、マルチ等で乾燥を抑えましょう。";
+            }
+            if (temp < 15) {
+                return "本日は少し冷え込んでいます。特に寒さに弱い夏野菜は、夕方以降は室内に取り込むか、不織布をかけて冷気をカットしましょう。";
+            }
+            return "現在、栽培に最適な心地よい気候です！作業に大変適しています。雑草取りや追肥など、お世話を進めましょう。";
+        }
+
+        async function getGeoFromZip() {
+            const val = document.getElementById('zip-input').value.trim();
+            if(!val) return;
+            try {
+                const res = await fetch(`https://zipcloud.ibsnet.co.jp/api/search?zipcode=${val}`);
+                const data = await res.json();
+                if(data.results && data.results[0]) {
+                    const r = data.results[0];
+                    const prefName = r.address1;
+                    if(prefCoords[prefName]) {
+                        locationData.pref = prefName + r.address2;
+                        locationData.lat = prefCoords[prefName].lat;
+                        locationData.lon = prefCoords[prefName].lon;
+                        
+                        localStorage.setItem('myGarden_loc', JSON.stringify(locationData));
+                        document.getElementById('pref-selector').value = prefName;
+                        showToast(`📍 位置を ${locationData.pref} に設定しました！`);
+                        fetchWeather();
+                        renderMyGarden(); 
+                        closeLocationModal();
+                    }
+                } else {
+                    showToast("郵便番号が見つかりませんでした", "❌");
+                }
+            } catch(e) {
+                showToast("住所取得時にエラーが発生しました", "❌");
+            }
+        }
+
+        function saveLocationSelection() {
+            const p = document.getElementById('pref-selector').value;
+            if(prefCoords[p]) {
+                locationData.pref = p;
+                locationData.lat = prefCoords[p].lat;
+                locationData.lon = prefCoords[p].lon;
+                
+                localStorage.setItem('myGarden_loc', JSON.stringify(locationData));
+                showToast(`📍 ${locationData.pref} に変更しました`);
+                fetchWeather();
+                renderMyGarden();
+                closeLocationModal();
+            }
+        }
+
+        // 15. Dynamic Client AI Chat Engine
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const box = document.getElementById('chat-box');
+            const q = input.value.trim();
+            if(!q) return;
+
+            box.innerHTML += `
+                <div class="bg-white text-slate-800 p-3 rounded-2xl self-end max-w-[85%] font-bold shadow-sm border border-slate-100">
+                    ${q}
+                </div>
+            `;
+            input.value = '';
+
+            const loadingId = "loader_" + Date.now();
+            box.innerHTML += `
+                <div id="${loadingId}" class="bg-emerald-100 text-emerald-950 p-3 rounded-2xl self-start max-w-[85%] font-medium shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-spinner animate-spin"></i> プロが考え中...
+                </div>
+            `;
+            box.scrollTop = box.scrollHeight;
+
+            setTimeout(() => {
+                document.getElementById(loadingId).remove();
+                
+                let reply = "非常に良い質問ですね！家庭菜園でよくあるトラブルの多くは、実はお水と追肥のタイミングです。もう少しお使いの品種について具体的にお教えいただければ、さらに詳しくご案内できますよ！";
+                
+                if(q.includes("水") || q.includes("みず")) {
+                    reply = "水やりの基本は『土の表面が白っぽく乾いたら、プランターの底から水が出るまでたっぷりあげる』です。少しずつ毎日ちょこちょこあげると、かえって根腐れを招きやすいので、メリハリが大切ですよ。";
+                } else if(q.includes("肥料") || q.includes("ひりょう") || q.includes("追肥")) {
+                    reply = "追肥は多くあげすぎると葉ばかり茂ってしまう『つるぼけ』になります。一般的に花が咲き始め、最初の赤ちゃん実が実り始めたときが最初のベストタイミングです。";
+                } else if(q.includes("トマト") || q.includes("わき芽") || q.includes("脇芽")) {
+                    reply = "トマトのわき芽は、葉と主幹の間から45度の角度で生えてくる小さな芽です。これを放置すると栄養が分散してしまいます。晴れて乾燥している日の午前中に、指でポキッと根本から折るのがベストです！";
+                } else if(q.includes("虫") || q.includes("害虫") || q.includes("アブラムシ")) {
+                    reply = "小さなアブラムシは牛乳を薄めたスプレーや、粘着テープでペタペタ取るのが安全です。最大の予防は、苗を植えたその日に、隙間なく『防虫ネット』をかけて侵入を防ぐことに尽きます！";
+                } else if(q.includes("枯れ") || q.includes("黄色")) {
+                    reply = "下の方の古い葉が黄色く枯れるのは自然な生理現象である場合が多いので、病気の発生を防ぐためにハサミできれいにカットして風通しをよくしましょう。";
+                }
+
+                box.innerHTML += `
+                    <div class="bg-emerald-100 text-emerald-950 p-3 rounded-2xl self-start max-w-[85%] font-medium shadow-sm leading-relaxed">
+                        ${reply}
+                    </div>
+                `;
+                box.scrollTop = box.scrollHeight;
+            }, 1000);
+        }
+
+        function displayRandomProverb() {
+            const index = Math.floor(Math.random() * proverbs.length);
+            document.getElementById('proverb-display').innerText = proverbs[index];
+        }
+
+        function formatDateJP(d) {
+            const m = d.getMonth() + 1;
+            const date = d.getDate();
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const dayName = dayNames[d.getDay()];
+            return `${m}月${date}日 (${dayName})`;
+        }
+    </script>
+</body>
+</html>
